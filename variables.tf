@@ -10,6 +10,12 @@ variable "batch_type" {
   default     = "ec2"
 }
 
+variable "enable_batch_compute" {
+  type        = bool
+  default     = true
+  description = "Create Batch compute environments and queues in this account. Staging and production leave this off and use the development queues."
+}
+
 variable "db_migrate_lambda_zip_file" {
   type        = string
   description = "Output path for the zip file containing the DB migrate lambda"

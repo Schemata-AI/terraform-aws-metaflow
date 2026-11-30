@@ -4,6 +4,12 @@ variable "batch_type" {
   default     = "ec2"
 }
 
+variable "enable_batch_compute" {
+  type        = bool
+  default     = true
+  description = "Create Batch compute environments and queues. Only the development stack should set this."
+}
+
 variable "compute_environment_desired_vcpus" {
   type        = number
   description = "Desired Starting VCPUs for Batch Compute Environment [0-16] for EC2 Batch Compute Environment (ignored for Fargate)"

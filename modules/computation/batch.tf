@@ -1,4 +1,6 @@
 resource "aws_batch_compute_environment" "this" {
+  count = local.batch_compute_enabled ? 1 : 0
+
   /* Unique name for compute environment.
      We use compute_environment_name_prefix opposed to just compute_environment_name as batch compute environments must
      be created and destroyed, never edited. This way when we go to make a "modification" we will stand up a new
@@ -9,7 +11,7 @@ resource "aws_batch_compute_environment" "this" {
   compute_environment_name_prefix = local.compute_env_prefix_name
 
   # Give permissions so the batch service can make API calls.
-  service_role = aws_iam_role.batch_execution_role.arn
+  service_role = aws_iam_role.batch_execution_role[0].arn
   type         = "MANAGED"
 
   # On destroy, this avoids removing these policies below until compute environments are destroyed
@@ -22,7 +24,7 @@ resource "aws_batch_compute_environment" "this" {
 
   compute_resources {
     # Give permissions so the ECS container instances can make API call.
-    instance_role = !local.enable_fargate_on_batch ? aws_iam_instance_profile.ecs_instance_role.arn : null
+    instance_role = aws_iam_instance_profile.ecs_instance_role[0].arn
 
     # List of types that can be launched.
     instance_type = !local.enable_fargate_on_batch ? var.compute_environment_instance_types : null
@@ -49,7 +51,7 @@ resource "aws_batch_compute_environment" "this" {
 
     # Security group to apply to the instances launched.
     security_group_ids = concat([
-      aws_security_group.this.id,
+      aws_security_group.this[0].id,
     ], var.compute_environment_additional_security_group_ids)
 
     # Which subnet to launch the instances into.
@@ -79,11 +81,12 @@ resource "aws_batch_compute_environment" "this" {
 }
 
 resource "aws_batch_job_queue" "this" {
+  count    = local.batch_compute_enabled ? 1 : 0
   name     = local.batch_queue_name
   state    = "ENABLED"
   priority = 1
   compute_environments = [
-    aws_batch_compute_environment.this.arn
+    aws_batch_compute_environment.this[0].arn
   ]
 
   tags = var.standard_tags
@@ -94,12 +97,12 @@ resource "aws_batch_job_queue" "this" {
 # ============================================================================
 
 resource "aws_batch_compute_environment" "cpu" {
-  count = var.enable_cpu_compute_environment && !local.enable_fargate_on_batch ? 1 : 0
+  count = local.batch_compute_enabled && var.enable_cpu_compute_environment ? 1 : 0
 
   compute_environment_name_prefix = local.cpu_compute_env_prefix_name
 
   # Give permissions so the batch service can make API calls.
-  service_role = aws_iam_role.batch_execution_role.arn
+  service_role = aws_iam_role.batch_execution_role[0].arn
   type         = "MANAGED"
 
   depends_on = [
@@ -110,7 +113,7 @@ resource "aws_batch_compute_environment" "cpu" {
   ]
 
   compute_resources {
-    instance_role = aws_iam_instance_profile.ecs_instance_role.arn
+    instance_role = aws_iam_instance_profile.ecs_instance_role[0].arn
 
     # CPU-only instance types
     instance_type = var.cpu_compute_environment_instance_types
@@ -131,7 +134,7 @@ resource "aws_batch_compute_environment" "cpu" {
     }
 
     security_group_ids = concat([
-      aws_security_group.this.id,
+      aws_security_group.this[0].id,
     ], var.compute_environment_additional_security_group_ids)
 
     subnets = [
@@ -155,7 +158,7 @@ resource "aws_batch_compute_environment" "cpu" {
 }
 
 resource "aws_batch_job_queue" "cpu" {
-  count    = var.enable_cpu_compute_environment && !local.enable_fargate_on_batch ? 1 : 0
+  count    = local.batch_compute_enabled && var.enable_cpu_compute_environment ? 1 : 0
   name     = local.cpu_batch_queue_name
   state    = "ENABLED"
   priority = 1
@@ -169,7 +172,7 @@ resource "aws_batch_job_queue" "cpu" {
 # Staged rollout: create these queues first (dev ML-infra). Point Tessera SFNs
 # at them in a later deploy. Roll back by pointing SFNs at FIFO; do not delete FIFO.
 resource "aws_batch_scheduling_policy" "tessera" {
-  count = local.enable_fairshare_job_queues ? 1 : 0
+  count = local.batch_compute_enabled && local.enable_fairshare_job_queues ? 1 : 0
   name  = local.fairshare_policy_name
 
   fair_share_policy {
@@ -201,20 +204,20 @@ resource "aws_batch_scheduling_policy" "tessera" {
 }
 
 resource "aws_batch_job_queue" "fairshare" {
-  count                 = local.enable_fairshare_job_queues ? 1 : 0
+  count                 = local.batch_compute_enabled && local.enable_fairshare_job_queues ? 1 : 0
   name                  = local.fairshare_batch_queue_name
   state                 = "ENABLED"
   priority              = 2
   scheduling_policy_arn = aws_batch_scheduling_policy.tessera[0].arn
   compute_environments = [
-    aws_batch_compute_environment.this.arn
+    aws_batch_compute_environment.this[0].arn
   ]
 
   tags = var.standard_tags
 }
 
 resource "aws_batch_job_queue" "cpu_fairshare" {
-  count                 = local.enable_fairshare_job_queues && var.enable_cpu_compute_environment && !local.enable_fargate_on_batch ? 1 : 0
+  count                 = local.batch_compute_enabled && local.enable_fairshare_job_queues && var.enable_cpu_compute_environment ? 1 : 0
   name                  = local.cpu_fairshare_batch_queue_name
   state                 = "ENABLED"
   priority              = 2
@@ -224,4 +227,14 @@ resource "aws_batch_job_queue" "cpu_fairshare" {
   ]
 
   tags = var.standard_tags
+}
+
+moved {
+  from = aws_batch_compute_environment.this
+  to   = aws_batch_compute_environment.this[0]
+}
+
+moved {
+  from = aws_batch_job_queue.this
+  to   = aws_batch_job_queue.this[0]
 }

@@ -16,7 +16,8 @@ data "aws_iam_policy_document" "batch_execution_role_assume_role" {
 }
 
 resource "aws_iam_role" "batch_execution_role" {
-  name = local.batch_execution_role_name
+  count = local.batch_compute_enabled ? 1 : 0
+  name  = local.batch_execution_role_name
   # Learn more by reading this Terraform documentation https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/batch_compute_environment#argument-reference
   # Learn more by reading this AWS Batch documentation https://docs.aws.amazon.com/batch/latest/userguide/service_IAM_role.html
   description = "This role is passed to AWS Batch as a `service_role`. This allows AWS Batch to make calls to other AWS services on our behalf."
@@ -160,25 +161,34 @@ data "aws_iam_policy_document" "ec2_custom_policies" {
 }
 
 resource "aws_iam_role_policy" "grant_iam_pass_role" {
+  count  = local.batch_compute_enabled ? 1 : 0
   name   = "iam_pass_role"
-  role   = aws_iam_role.batch_execution_role.name
+  role   = aws_iam_role.batch_execution_role[0].name
   policy = data.aws_iam_policy_document.iam_pass_role.json
 }
 
 resource "aws_iam_role_policy" "grant_custom_access_policy" {
+  count  = local.batch_compute_enabled ? 1 : 0
   name   = "custom_access"
-  role   = aws_iam_role.batch_execution_role.name
+  role   = aws_iam_role.batch_execution_role[0].name
   policy = data.aws_iam_policy_document.custom_access_policy.json
 }
 
 resource "aws_iam_role_policy" "grant_iam_custom_policies" {
+  count  = local.batch_compute_enabled ? 1 : 0
   name   = "iam_custom"
-  role   = aws_iam_role.batch_execution_role.name
+  role   = aws_iam_role.batch_execution_role[0].name
   policy = data.aws_iam_policy_document.iam_custom_policies.json
 }
 
 resource "aws_iam_role_policy" "grant_ec2_custom_policies" {
+  count  = local.batch_compute_enabled ? 1 : 0
   name   = "ec2_custom"
-  role   = aws_iam_role.batch_execution_role.name
+  role   = aws_iam_role.batch_execution_role[0].name
   policy = data.aws_iam_policy_document.ec2_custom_policies.json
+}
+
+moved {
+  from = aws_iam_role.batch_execution_role
+  to   = aws_iam_role.batch_execution_role[0]
 }

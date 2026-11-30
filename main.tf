@@ -89,6 +89,7 @@ module "metaflow-computation" {
   resource_suffix = local.resource_suffix
 
   batch_type                                  = var.batch_type
+  enable_batch_compute                        = var.enable_batch_compute
   compute_environment_desired_vcpus           = var.compute_environment_desired_vcpus
   compute_environment_instance_types          = var.compute_environment_instance_types
   compute_environment_max_vcpus               = var.compute_environment_max_vcpus

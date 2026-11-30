@@ -1,5 +1,5 @@
 resource "aws_launch_template" "cpu" {
-  count = local.enable_fargate_on_batch ? 0 : 1
+  count = local.batch_compute_enabled ? 1 : 0
 
   /* To provide a large disk space than the default 8GB for AWS Batch.
      AWS Batch points to this using the latest version, so we can update the disk size here
@@ -12,7 +12,7 @@ resource "aws_launch_template" "cpu" {
   # Defines what IAM Role to assume to grant an Amazon EC2 instance
   # This role must have a policy to access the kms_key_id used to encrypt the EBS volume
   iam_instance_profile {
-    arn = aws_iam_instance_profile.ecs_instance_role.arn
+    arn = aws_iam_instance_profile.ecs_instance_role[0].arn
   }
 
   # Null image_id allows AWS Batch to decide.
@@ -62,11 +62,13 @@ EOF
  https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html
 */
 resource "aws_iam_instance_profile" "ecs_instance_role" {
-  name = local.ecs_instance_role_name
-  role = aws_iam_role.ecs_instance_role.name
+  count = local.batch_compute_enabled ? 1 : 0
+  name  = local.ecs_instance_role_name
+  role  = aws_iam_role.ecs_instance_role[0].name
 }
 
 resource "aws_security_group" "this" {
+  count  = local.batch_compute_enabled ? 1 : 0
   name   = local.batch_security_group_name
   vpc_id = var.metaflow_vpc_id
 
@@ -84,4 +86,14 @@ resource "aws_security_group" "this" {
     self        = true
     description = "internal traffic"
   }
+}
+
+moved {
+  from = aws_iam_instance_profile.ecs_instance_role
+  to   = aws_iam_instance_profile.ecs_instance_role[0]
+}
+
+moved {
+  from = aws_security_group.this
+  to   = aws_security_group.this[0]
 }

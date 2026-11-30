@@ -1,25 +1,25 @@
 output "METAFLOW_BATCH_JOB_QUEUE" {
-  value       = aws_batch_job_queue.this.arn
+  value       = try(aws_batch_job_queue.this[0].arn, "")
   description = "AWS Batch Job Queue ARN for Metaflow (default/GPU queue)"
 }
 
 output "METAFLOW_BATCH_GPU_JOB_QUEUE" {
-  value       = aws_batch_job_queue.this.arn
+  value       = try(aws_batch_job_queue.this[0].arn, "")
   description = "AWS Batch Job Queue ARN for Metaflow GPU workloads"
 }
 
 output "METAFLOW_BATCH_CPU_JOB_QUEUE" {
-  value       = var.enable_cpu_compute_environment ? aws_batch_job_queue.cpu[0].arn : aws_batch_job_queue.this.arn
+  value       = try(aws_batch_job_queue.cpu[0].arn, try(aws_batch_job_queue.this[0].arn, ""))
   description = "AWS Batch Job Queue ARN for Metaflow CPU-only workloads (falls back to default queue if CPU env not enabled)"
 }
 
 output "batch_job_queue_arn" {
-  value       = aws_batch_job_queue.this.arn
+  value       = try(aws_batch_job_queue.this[0].arn, "")
   description = "The ARN of the job queue we'll use to accept Metaflow tasks"
 }
 
 output "cpu_batch_job_queue_arn" {
-  value       = var.enable_cpu_compute_environment ? aws_batch_job_queue.cpu[0].arn : null
+  value       = try(aws_batch_job_queue.cpu[0].arn, null)
   description = "The ARN of the CPU-only job queue (null if CPU env not enabled)"
 }
 
@@ -49,11 +49,11 @@ output "ecs_execution_role_arn" {
 }
 
 output "ecs_instance_role_arn" {
-  value       = aws_iam_role.ecs_instance_role.arn
+  value       = try(aws_iam_role.ecs_instance_role[0].arn, null)
   description = "This role will be granted access to our S3 Bucket which acts as our blob storage."
 }
 
 output "batch_compute_environment_security_group_id" {
-  value       = aws_security_group.this.id
+  value       = try(aws_security_group.this[0].id, null)
   description = "The ID of the security group attached to the Batch Compute environment."
 }
