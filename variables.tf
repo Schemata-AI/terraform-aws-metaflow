@@ -65,6 +65,7 @@ variable "compute_environment_additional_subnet_ids" {
   type        = list(string)
   description = "Extra subnet IDs for the GPU/default Batch compute environment only, beyond subnet1_id and subnet2_id. Changing this replaces that compute environment."
   default     = []
+  nullable    = false
 }
 
 variable "compute_environment_min_vcpus" {
