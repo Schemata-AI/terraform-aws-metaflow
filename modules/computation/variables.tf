@@ -78,6 +78,13 @@ variable "subnet2_id" {
   description = "The second private subnet used for redundancy"
 }
 
+variable "compute_environment_additional_subnet_ids" {
+  type        = list(string)
+  description = "Extra subnet IDs for the GPU/default Batch compute environment only. Changing this replaces that compute environment."
+  default     = []
+  nullable    = false
+}
+
 variable "launch_template_http_endpoint" {
   type        = string
   description = "Whether the metadata service is available. Can be 'enabled' or 'disabled'"
