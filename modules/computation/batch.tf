@@ -54,11 +54,11 @@ resource "aws_batch_compute_environment" "this" {
       aws_security_group.this[0].id,
     ], var.compute_environment_additional_security_group_ids)
 
-    # Which subnet to launch the instances into.
-    subnets = [
+    # Which subnets to launch the instances into. Extra subnets apply to this GPU/default environment only.
+    subnets = concat([
       var.subnet1_id,
       var.subnet2_id
-    ]
+    ], var.compute_environment_additional_subnet_ids)
 
     # Type of instance Amazon EC2 for on-demand. Can use "SPOT" to use unused instances at discount if available
     type = local.enable_fargate_on_batch ? "FARGATE" : "EC2"
