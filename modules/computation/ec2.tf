@@ -1,26 +1,6 @@
-resource "aws_launch_template" "cpu" {
-  count = local.batch_compute_enabled ? 1 : 0
-
-  /* To provide a large disk space than the default 8GB for AWS Batch.
-     AWS Batch points to this using the latest version, so we can update the disk size here
-     and AWS Batch will use that.
-
-     This is used for all Metaflow AWS CPU Batch remote jobs.
-  */
-  name = "${var.resource_prefix}batch-launch-tmpl-cpu-100gb${var.resource_suffix}"
-
-  # Defines what IAM Role to assume to grant an Amazon EC2 instance
-  # This role must have a policy to access the kms_key_id used to encrypt the EBS volume
-  iam_instance_profile {
-    arn = aws_iam_instance_profile.ecs_instance_role[0].arn
-  }
-
-  # Null image_id allows AWS Batch to decide.
-  image_id = var.launch_template_image_id
-
-  # User data to configure ECS agent to join the correct cluster
-  # AWS Batch requires MIME multipart format for user data
-  user_data = base64encode(<<-EOF
+locals {
+  # Shared ECS agent user data for Batch EC2 launch templates (MIME multipart).
+  batch_ecs_user_data = base64encode(<<-EOF
 Content-Type: multipart/mixed; boundary="==MYBOUNDARY=="
 MIME-Version: 1.0
 
@@ -34,6 +14,73 @@ echo ECS_BACKEND_HOST= >> /etc/ecs/ecs.config
 --==MYBOUNDARY==--
 EOF
   )
+}
+
+resource "aws_launch_template" "gpu" {
+  count = local.batch_compute_enabled ? 1 : 0
+
+  /* Root volume for the GPU/default Batch compute environment.
+     Optional volume_type / iops / throughput keep AMI defaults when null
+     (today: gp3 at 3000 IOPS / 125 MB/s). Callers that need faster image
+     pulls set those inputs (for example gp3 at 16000 IOPS / 1000 MB/s).
+  */
+  name = "${var.resource_prefix}batch-launch-tmpl-gpu-100gb${var.resource_suffix}"
+
+  # Defines what IAM Role to assume to grant an Amazon EC2 instance
+  # This role must have a policy to access the kms_key_id used to encrypt the EBS volume
+  iam_instance_profile {
+    arn = aws_iam_instance_profile.ecs_instance_role[0].arn
+  }
+
+  # Null image_id allows AWS Batch to decide.
+  image_id = var.launch_template_image_id
+
+  user_data = local.batch_ecs_user_data
+
+  block_device_mappings {
+    device_name = "/dev/xvda"
+
+    ebs {
+      volume_size           = 100
+      delete_on_termination = true
+      encrypted             = true
+      volume_type           = var.compute_environment_ebs_volume_type
+      iops                  = var.compute_environment_ebs_iops
+      throughput            = var.compute_environment_ebs_throughput
+    }
+  }
+
+  metadata_options {
+    http_endpoint               = var.launch_template_http_endpoint
+    http_tokens                 = var.launch_template_http_tokens
+    http_put_response_hop_limit = var.launch_template_http_put_response_hop_limit
+  }
+
+  tags = var.standard_tags
+}
+
+resource "aws_launch_template" "cpu" {
+  count = local.batch_compute_enabled ? 1 : 0
+
+  /* To provide a large disk space than the default 8GB for AWS Batch.
+     AWS Batch points to this using the latest version, so we can update the disk size here
+     and AWS Batch will use that.
+
+     Used by the CPU-only Batch compute environment. Volume type / IOPS /
+     throughput are unset so the AMI defaults apply (gp3 3000/125).
+  */
+  name = "${var.resource_prefix}batch-launch-tmpl-cpu-100gb${var.resource_suffix}"
+
+  # Defines what IAM Role to assume to grant an Amazon EC2 instance
+  # This role must have a policy to access the kms_key_id used to encrypt the EBS volume
+  iam_instance_profile {
+    arn = aws_iam_instance_profile.ecs_instance_role[0].arn
+  }
+
+  # Null image_id allows AWS Batch to decide.
+  image_id = var.launch_template_image_id
+
+  user_data = local.batch_ecs_user_data
 
   block_device_mappings {
     device_name = "/dev/xvda"

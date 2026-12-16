@@ -104,6 +104,9 @@ module "metaflow-computation" {
   launch_template_http_endpoint               = var.launch_template_http_endpoint
   launch_template_http_tokens                 = var.launch_template_http_tokens
   launch_template_http_put_response_hop_limit = var.launch_template_http_put_response_hop_limit
+  compute_environment_ebs_volume_type         = var.compute_environment_ebs_volume_type
+  compute_environment_ebs_iops                = var.compute_environment_ebs_iops
+  compute_environment_ebs_throughput          = var.compute_environment_ebs_throughput
 
   # CPU compute environment
   enable_cpu_compute_environment              = var.enable_cpu_compute_environment

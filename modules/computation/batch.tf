@@ -37,12 +37,12 @@ resource "aws_batch_compute_environment" "this" {
     # Prefers cheap vCPU approaches
     allocation_strategy = !local.enable_fargate_on_batch ? var.compute_environment_allocation_strategy : null
 
-    /* Links to a launch template who has more than the standard 8GB of disk space. So we can download training data.
-       Always uses the "default version", which means we can update the Launch Template to a smaller or larger disk size
-       and this compute environment will not have to be destroyed and then created to point to a new Launch Template.
+    /* Links to the GPU launch template (100GB root; optional gp3 IOPS/throughput).
+       Uses latest_version so EBS setting updates create a new LT version without
+       replacing this compute environment when only the version changes.
     */
     dynamic "launch_template" {
-      for_each = aws_launch_template.cpu
+      for_each = aws_launch_template.gpu
       content {
         launch_template_id = launch_template.value.id
         version            = launch_template.value.latest_version
@@ -124,7 +124,7 @@ resource "aws_batch_compute_environment" "cpu" {
 
     allocation_strategy = var.cpu_compute_environment_allocation_strategy
 
-    # Use the same launch template as the GPU compute environment
+    # CPU-only launch template (AMI-default gp3; not the GPU EBS IOPS/throughput settings)
     dynamic "launch_template" {
       for_each = aws_launch_template.cpu
       content {
