@@ -57,6 +57,48 @@ resource "aws_launch_template" "gpu" {
   }
 
   tags = var.standard_tags
+
+  lifecycle {
+    precondition {
+      condition = (
+        var.compute_environment_ebs_iops == null
+        ? true
+        : (
+          var.compute_environment_ebs_volume_type == null
+          ? false
+          : contains(["gp3", "io1", "io2"], var.compute_environment_ebs_volume_type)
+        )
+      )
+      error_message = "compute_environment_ebs_iops requires compute_environment_ebs_volume_type to be set to \"gp3\", \"io1\", or \"io2\"."
+    }
+
+    precondition {
+      condition = (
+        var.compute_environment_ebs_throughput == null
+        ? true
+        : var.compute_environment_ebs_volume_type == "gp3"
+      )
+      error_message = "compute_environment_ebs_throughput requires compute_environment_ebs_volume_type to be set to \"gp3\"."
+    }
+
+    precondition {
+      condition = (
+        var.compute_environment_ebs_iops == null || var.compute_environment_ebs_volume_type != "gp3"
+        ? true
+        : var.compute_environment_ebs_iops >= 3000 && var.compute_environment_ebs_iops <= 16000
+      )
+      error_message = "compute_environment_ebs_iops must be between 3000 and 16000 when compute_environment_ebs_volume_type is \"gp3\"."
+    }
+
+    precondition {
+      condition = (
+        var.compute_environment_ebs_throughput == null || var.compute_environment_ebs_volume_type != "gp3"
+        ? true
+        : var.compute_environment_ebs_throughput >= 125 && var.compute_environment_ebs_throughput <= 1000
+      )
+      error_message = "compute_environment_ebs_throughput must be between 125 and 1000 MiB/s when compute_environment_ebs_volume_type is \"gp3\"."
+    }
+  }
 }
 
 resource "aws_launch_template" "cpu" {
