@@ -42,6 +42,8 @@ resource "aws_batch_compute_environment" "this" {
       for_each = local.enable_fargate_on_batch ? [] : [var.compute_environment_ec2_image_type]
       content {
         image_type = ec2_configuration.value
+        # Empty string means "no override" so callers can pass an unset tfvars value.
+        image_id_override = var.compute_environment_image_id_override == "" ? null : var.compute_environment_image_id_override
       }
     }
 

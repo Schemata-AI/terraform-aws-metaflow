@@ -159,6 +159,18 @@ variable "compute_environment_ec2_image_type" {
   default     = "ECS_AL2023_NVIDIA"
 }
 
+variable "compute_environment_image_id_override" {
+  type        = string
+  description = "AMI id for the GPU/default Batch compute environment (ec2_configuration image_id_override), e.g. a pre-baked ECS GPU AMI with the Metaflow images. Null or empty keeps the AMI AWS Batch selects for image_type. Ignored by AWS if the launch template sets image_id. Changing it replaces the compute environment."
+  nullable    = true
+  default     = null
+
+  validation {
+    condition     = var.compute_environment_image_id_override == null || var.compute_environment_image_id_override == "" || can(regex("^ami-[0-9a-f]{8,17}$", var.compute_environment_image_id_override))
+    error_message = "compute_environment_image_id_override must be null, empty, or an AMI id like ami-0123456789abcdef0."
+  }
+}
+
 variable "iam_partition" {
   type        = string
   default     = "aws"
