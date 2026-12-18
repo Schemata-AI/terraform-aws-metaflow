@@ -152,6 +152,13 @@ variable "compute_environment_ebs_throughput" {
   default     = null
 }
 
+variable "compute_environment_ec2_image_type" {
+  type        = string
+  description = "AWS Batch ec2_configuration image_type for the GPU/default compute environment (e.g. ECS_AL2023_NVIDIA)."
+  nullable    = false
+  default     = "ECS_AL2023_NVIDIA"
+}
+
 variable "iam_partition" {
   type        = string
   default     = "aws"
@@ -294,4 +301,11 @@ variable "cpu_compute_environment_allocation_strategy" {
   type        = string
   default     = "BEST_FIT_PROGRESSIVE"
   description = "Allocation strategy for CPU Batch Compute environment (BEST_FIT, BEST_FIT_PROGRESSIVE, SPOT_CAPACITY_OPTIMIZED)"
+}
+
+variable "cpu_compute_environment_ec2_image_type" {
+  type        = string
+  description = "AWS Batch ec2_configuration image_type for the CPU-only compute environment (e.g. ECS_AL2023)."
+  nullable    = false
+  default     = "ECS_AL2023"
 }

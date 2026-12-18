@@ -37,6 +37,14 @@ resource "aws_batch_compute_environment" "this" {
     # Prefers cheap vCPU approaches
     allocation_strategy = !local.enable_fargate_on_batch ? var.compute_environment_allocation_strategy : null
 
+    # Explicit ECS AMI family so CE replacement keeps AL2023+NVIDIA instead of falling back to Batch defaults.
+    dynamic "ec2_configuration" {
+      for_each = local.enable_fargate_on_batch ? [] : [var.compute_environment_ec2_image_type]
+      content {
+        image_type = ec2_configuration.value
+      }
+    }
+
     /* Links to the GPU launch template (100GB root; optional gp3 IOPS/throughput).
        Uses latest_version so EBS setting updates create a new LT version without
        replacing this compute environment when only the version changes.
@@ -123,6 +131,11 @@ resource "aws_batch_compute_environment" "cpu" {
     desired_vcpus = var.cpu_compute_environment_desired_vcpus
 
     allocation_strategy = var.cpu_compute_environment_allocation_strategy
+
+    # Explicit ECS AMI family so CE replacement keeps AL2023 instead of falling back to Batch defaults.
+    ec2_configuration {
+      image_type = var.cpu_compute_environment_ec2_image_type
+    }
 
     # CPU-only launch template (AMI-default gp3; not the GPU EBS IOPS/throughput settings)
     dynamic "launch_template" {

@@ -107,6 +107,7 @@ module "metaflow-computation" {
   compute_environment_ebs_volume_type         = var.compute_environment_ebs_volume_type
   compute_environment_ebs_iops                = var.compute_environment_ebs_iops
   compute_environment_ebs_throughput          = var.compute_environment_ebs_throughput
+  compute_environment_ec2_image_type          = var.compute_environment_ec2_image_type
 
   # CPU compute environment
   enable_cpu_compute_environment              = var.enable_cpu_compute_environment
@@ -115,6 +116,7 @@ module "metaflow-computation" {
   cpu_compute_environment_desired_vcpus       = var.cpu_compute_environment_desired_vcpus
   cpu_compute_environment_max_vcpus           = var.cpu_compute_environment_max_vcpus
   cpu_compute_environment_allocation_strategy = var.cpu_compute_environment_allocation_strategy
+  cpu_compute_environment_ec2_image_type      = var.cpu_compute_environment_ec2_image_type
 
   standard_tags = var.tags
 }
