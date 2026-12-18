@@ -131,6 +131,34 @@ variable "launch_template_http_put_response_hop_limit" {
   default     = 2
 }
 
+variable "compute_environment_ebs_volume_type" {
+  type        = string
+  description = "EBS volume type for the GPU/default Batch launch template root volume. Null keeps the AMI default (gp3)."
+  nullable    = true
+  default     = null
+}
+
+variable "compute_environment_ebs_iops" {
+  type        = number
+  description = "Provisioned IOPS for the GPU/default Batch launch template root volume. Null keeps the AMI default (3000 for gp3)."
+  nullable    = true
+  default     = null
+}
+
+variable "compute_environment_ebs_throughput" {
+  type        = number
+  description = "Provisioned throughput in MiB/s for the GPU/default Batch launch template root volume. Null keeps the AMI default (125 for gp3)."
+  nullable    = true
+  default     = null
+}
+
+variable "compute_environment_ec2_image_type" {
+  type        = string
+  description = "AWS Batch ec2_configuration image_type for the GPU/default compute environment (e.g. ECS_AL2023_NVIDIA)."
+  nullable    = false
+  default     = "ECS_AL2023_NVIDIA"
+}
+
 variable "iam_partition" {
   type        = string
   default     = "aws"
@@ -273,4 +301,11 @@ variable "cpu_compute_environment_allocation_strategy" {
   type        = string
   default     = "BEST_FIT_PROGRESSIVE"
   description = "Allocation strategy for CPU Batch Compute environment (BEST_FIT, BEST_FIT_PROGRESSIVE, SPOT_CAPACITY_OPTIMIZED)"
+}
+
+variable "cpu_compute_environment_ec2_image_type" {
+  type        = string
+  description = "AWS Batch ec2_configuration image_type for the CPU-only compute environment (e.g. ECS_AL2023)."
+  nullable    = false
+  default     = "ECS_AL2023"
 }
